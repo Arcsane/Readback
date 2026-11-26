@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read Back</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday writing tool: calm, legible, no fuss
+   IDEA a proofreader's desk: your text on a sheet of paper, a highlighter following the voice
+   PICTURE the paper sheet itself, the sentence being spoken marked in highlighter pink
+   COLOUR ink-indigo desk, paper white, highlighter pink accent, sky for focus
+   TYPE Lexend 700 display + Lexend 400 text (designed for reading ease)
+   LAYOUT laptop: sheet column with player + archive rail; phone: title, compose/player, sheet, archive */
+:root{color-scheme:light dark;--desk:light-dark(#2a3358,#12162a);--desk2:light-dark(#36406b,#1d2342);--paper:light-dark(#fbf9f4,#1f2440);--ink:light-dark(#1c1f2a,#ece8df);--mute:light-dark(#5d6275,#a9adbf);--line:light-dark(#e4e0d6,#363c60);--on:#f4f2ec;--onm:#bcc2df;--hl:#ff8fc4;--sky:#9fb4ff;--warn:light-dark(#a3123a,#ff9db8)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{height:100%}
+body{margin:0;min-height:100%;background:var(--desk);color:var(--on);font:16px/1.55 Lexend,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+header{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,36px) max(4vw,16px) 8px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.brand{margin:0;font-weight:700;font-size:clamp(32px,4.5vw,44px);line-height:1.05;letter-spacing:-.02em}
+.sub{margin:6px 0 0;color:var(--onm)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.status{margin:0;font-size:14px;color:var(--onm)}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--onm);background:transparent;color:var(--on);font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--desk2)}
+.btn.primary{background:var(--hl);border-color:var(--hl);color:#1a1a1a}
+.btn.primary:hover{background:#ffa8d2}
+.btn:disabled{opacity:.55;cursor:default}
+.iconbtn{display:inline-grid;place-items:center;width:44px;padding:0}
+main{max-width:1240px;margin:0 auto;padding:12px max(4vw,16px) 72px;display:grid;gap:24px}
+.col{display:grid;gap:16px}
+.compose{background:var(--desk2);border-radius:10px;padding:clamp(16px,2.4vw,24px);display:grid;gap:14px}
+.field{display:grid;gap:6px}
+.field label{font-size:14px;color:var(--onm)}
+.compose input,.compose textarea{width:100%;font-size:16px;padding:12px 14px;border-radius:8px;border:1.5px solid transparent;background:var(--paper);color:var(--ink)}
+.compose textarea{min-height:220px;resize:vertical;line-height:1.6}
+.count{margin-left:auto;font-size:14px;color:var(--onm);white-space:nowrap}
+.player{position:sticky;top:0;z-index:5;background:var(--desk);padding:10px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sel{min-height:44px;max-width:260px;padding:0 14px;border-radius:999px;border:1.5px solid var(--onm);background:var(--desk2);color:var(--on);font-size:15px}
+.speed{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--onm)}
+.speed input{width:110px;accent-color:var(--hl)}
+.speed output{min-width:3.4em;color:var(--on);font-variant-numeric:tabular-nums}
+.pmsg{flex-basis:100%;font-size:14px;color:var(--onm)}
+.pmsg:empty{display:none}
+.sheet{position:relative;background:var(--paper);color:var(--ink);border-radius:6px;padding:clamp(24px,5vw,60px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.sheet::before{content:"";position:absolute;inset:8px -6px -8px 6px;background:var(--paper);opacity:.3;border-radius:6px;z-index:-1}
+.sample{display:inline-block;margin-bottom:14px;padding:2px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--mute)}
+.sheet h2{margin:0 0 6px;font-weight:700;font-size:clamp(26px,3.4vw,36px);line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.meta{margin:0 0 28px;font-size:14px;color:var(--mute)}
+.text{max-width:64ch;font-size:clamp(18px,1.6vw,20px);line-height:1.75;letter-spacing:.005em}
+.text p{margin:0 0 1em}
+.s{cursor:pointer;border-radius:3px;padding:1px 0;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-color .2s}
+.s:hover{background:color-mix(in srgb,var(--hl) 22%,transparent)}
+.s.on{background:var(--hl);color:#1a1a1a}
+.foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.pbtn{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
+.pbtn:hover{border-color:var(--mute)}
+.pbtn.warn{color:var(--warn)}
+.hint{margin:0;max-width:70ch;font-size:14px;color:var(--onm)}
+.vnote{margin:0;padding:12px 16px;border-radius:8px;background:var(--desk2);border-left:4px solid var(--hl);font-size:15px;max-width:70ch}
+body.novoice .s{cursor:text}
+body.novoice .s:hover{background:none}
+.rail h3{margin:4px 0 10px;font-size:16px;font-weight:600;color:var(--onm)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.list button{width:100%;min-height:44px;display:grid;gap:2px;padding:10px 12px;text-align:left;border:1.5px solid transparent;border-radius:8px;background:var(--desk2);color:var(--on);cursor:pointer}
+.list button:hover{border-color:var(--onm)}
+.list button[aria-current=true]{border-color:var(--hl)}
+.list .t{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .d{font-size:13px;color:var(--onm)}
+.empty{margin:0;font-size:14px;color:var(--onm)}
+.backup{display:grid;gap:10px;margin-top:24px}
+.backup h3{margin:0}
+.filebtn{display:inline-flex;align-items:center}
+.exit{display:none}
+body.clean .chrome,body.clean header{display:none!important}
+body.clean main{grid-template-columns:minmax(0,1fr);max-width:820px;padding-top:24px}
+body.clean .exit{display:inline-flex;align-items:center;position:fixed;right:16px;bottom:16px;z-index:9}
+@media(min-width:980px){main{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.rail{position:sticky;top:16px}}
+@media(max-width:600px){.sel{flex:1 1 100%;max-width:100%}.speed{flex:1 1 auto}.speed input{flex:1}.count{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.s{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 class="brand">Read Back</h1>
+    <p class="sub">Paste your writing, post it, then listen to how it sounds.</p>
+  </div>
+  <div class="row">
+    <p class="status" id="status" role="status"></p>
+    <button class="btn" id="newBtn" type="button">New text</button>
+  </div>
+</header>
+<main>
+  <div class="col">
+    <form class="compose chrome" id="compose" hidden>
+      <div class="field"><label for="fTitle">Title (optional)</label><input id="fTitle" autocomplete="off" placeholder="Untitled"></div>
+      <div class="field"><label for="fBody">Your text</label><textarea id="fBody" placeholder="Paste or type here"></textarea></div>
+      <div class="row">
+        <button class="btn primary" type="submit" id="postBtn">Post</button>
+        <button class="btn" type="button" id="asNewBtn" hidden>Save as new version</button>
+        <button class="btn" type="button" id="cancelBtn">Cancel</button>
+        <span class="count" id="fCount">0 words</span>
+      </div>
+      <p class="status" id="fMsg" role="status"></p>
+    </form>
+    <div class="player chrome" id="player">
+      <button class="btn primary" id="playBtn" type="button">Listen</button>
+      <button class="btn iconbtn" id="prevBtn" type="button" aria-label="Previous sentence"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="btn iconbtn" id="nextBtn" type="button" aria-label="Next sentence"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <button class="btn iconbtn" id="stopBtn" type="button" aria-label="Stop"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect fill="currentColor" x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+      <select class="sel" id="voiceSel" aria-label="Voice"><option>Loading voices…</option></select>
+      <label class="speed" for="rate">Speed <input type="range" id="rate" min="0.6" max="1.6" step="0.05" value="1"><output id="rateOut">1.00×</output></label>
+      <button class="btn" id="cleanBtn" type="button">Text only</button>
+      <span class="pmsg" id="pMsg" role="status"></span>
+    </div>
+    <p class="vnote chrome" id="voiceNote" hidden>This browser doesn't let web pages use its own voices (Edge on Android works this way), so Listen uses your phone's default voice. For Ava or Andrew, tap Text only, then start Edge's Read Aloud from its menu.</p>
+    <article class="sheet" id="sheet">
+      <span class="sample chrome" id="sampleTag" hidden>Sample text. Post your own and it takes this spot.</span>
+      <h2 id="sTitle"></h2>
+      <p class="meta chrome" id="sMeta"></p>
+      <div class="text" id="sText"></div>
+      <div class="foot chrome" id="sFoot">
+        <button class="pbtn" id="editBtn" type="button">Edit</button>
+        <button class="pbtn" id="copyBtn" type="button">Copy text</button>
+        <button class="pbtn" id="txtBtn" type="button" hidden>Save as .txt</button>
+        <button class="pbtn warn" id="delBtn" type="button">Delete</button>
+      </div>
+    </article>
+    <p class="hint chrome">Tap any sentence to listen from there. Text only hides everything else, so Edge's own Read Aloud (Ctrl+Shift+U) reads just your words.</p>
+  </div>
+  <aside class="rail chrome">
+    <h3>Your texts</h3>
+    <ul class="list" id="list"></ul>
+    <p class="empty" id="listEmpty">Loading…</p>
+    <div class="backup" id="backup" hidden>
+      <h3>Backup</h3>
+      <p class="empty">Your texts live only in this browser on this device. Save a backup now and then.</p>
+      <div class="row">
+        <button class="btn" id="exportBtn" type="button">Save backup</button>
+        <label class="btn filebtn" for="importFile">Restore backup</label>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+      <p class="empty" id="backupMsg" role="status"></p>
+    </div>
+  </aside>
+</main>
+<button class="btn primary exit" id="exitBtn" type="button">Exit text only</button>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PKEY='readback.posts',DKEY='readback.draft',VKEY='readback.voice',RKEY='readback.rate';
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const SAMPLE={title:'The ferry at dusk',body:'The last ferry left the harbour just as the lamps came on along the pier. Mira stood at the rail and watched the town shrink into a string of yellow beads.\n\nShe had told herself she would not look back. She looked back anyway, because some promises only exist so you can feel yourself breaking them.\n\nSomewhere below deck a radio was playing an old song, thin and crackling, and for a moment the whole boat seemed to lean toward it.'};
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const synth=('speechSynthesis' in window)?window.speechSynthesis:null;
+let posts=[],curId=null,editId=null,backend='loading',backendP=null,col=null,loadTimer=0,firstDone=false,shownKey='',saving=false,delArm=0,draftT=0,flashT=0,started=false;
+let sents=[],spans=[],voices=[],voice=null,rate=Number(LS.get(RKEY,1))||1,playing=false,idx=0,cur=null,lastOn=null;
+let draft=String(LS.get(DKEY,'')||'');
+
+const words=s=>(String(s).trim().match(/\S+/g)||[]).length;
+const when=(t,withTime)=>{try{return new Date(t).toLocaleString(undefined,withTime?{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short',year:'numeric'})}catch(e){return ''}};
+const firstWords=s=>{const w=String(s).trim().split(/\s+/).slice(0,7).join(' ');return w?w+'…':'Untitled'};
+const status=m=>{$('status').textContent=m};
+const flash=m=>{const el=$('pMsg');el.textContent=m;clearTimeout(flashT);flashT=setTimeout(()=>{el.textContent=''},4500)};
+const seg=(typeof Intl!=='undefined'&&Intl.Segmenter)?new Intl.Segmenter(undefined,{granularity:'sentence'}):null;
+function splitSentences(p){
+  if(seg)return Array.from(seg.segment(p),x=>x.segment).filter(x=>x.trim());
+  const m=p.match(/[^.!?…]+(?:[.!?…]+["'”’)\]]*\s*|$)/g);
+  return m&&m.join('').length===p.length?m.filter(x=>x.trim()):[p];
+}
+function errMsg(e){
+  const c=e&&e.code;
+  if(c==='quota_exceeded')return 'Storage is full. Delete some old texts and try again.';
+  if(c==='invalid_argument')return "This view can't save texts.";
+  if(c==='revoked')return 'Saving was switched off for this view.';
+  return "Couldn't save. Check your connection and try again.";
+}
+
+/* storage */
+function upsert(id,rec){const o=Object.assign({id},rec);const i=posts.findIndex(p=>p.id===id);if(i>=0)posts[i]=o;else posts.push(o);posts.sort((a,b)=>(b.t||0)-(a.t||0))}
+function persistLocal(){if(!LS.set(PKEY,posts))status('Not kept: this browser blocks storage here')}
+const store={
+  async put(id,rec){
+    if(backend==='db'){const ref=id?col.doc(id):col.doc();await ref.set(rec);upsert(ref.id,rec);return ref.id}
+    const nid=id||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));upsert(nid,rec);persistLocal();return nid;
+  },
+  async del(id){if(backend==='db')await col.doc(id).delete();posts=posts.filter(p=>p.id!==id);if(backend!=='db')persistLocal()}
+};
+const clean=d=>({title:String(d.title||''),body:String(d.body||''),t:Number(d.t)||0,u:Number(d.u)||0});
+
+/* rendering */
+const current=()=>posts.find(p=>p.id===curId)||null;
+function renderAll(){
+  if(!posts.some(p=>p.id===curId))curId=posts.length?posts[0].id:null;
+  renderList();renderSheet();
+}
+function renderList(){
+  const ul=$('list');ul.replaceChildren();
+  posts.forEach(p=>{
+    const li=document.createElement('li'),b=document.createElement('button'),t=document.createElement('span'),d=document.createElement('span');
+    b.type='button';t.className='t';d.className='d';
+    t.textContent=p.title||firstWords(p.body);
+    d.textContent=when(p.u||p.t,true)+', '+words(p.body)+' words';
+    if(p.id===curId)b.setAttribute('aria-current','true');
+    b.addEventListener('click',()=>{curId=p.id;renderAll();$('sheet').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})});
+    b.append(t,d);li.append(b);ul.append(li);
+  });
+  $('listEmpty').textContent=backend==='loading'?'Loading…':'Nothing posted yet.';
+  $('listEmpty').hidden=posts.length>0;
+}
+function renderSheet(){
+  const real=current(),p=real||SAMPLE,plain=document.body.classList.contains('clean');
+  const key=(plain?'plain':'spans')+'\u0000'+(real?real.id:'sample')+'\u0000'+p.title+'\u0000'+p.body;
+  if(key===shownKey)return;
+  shownKey=key;stopSpeech();
+  $('sampleTag').hidden=!!real;
+  $('sTitle').textContent=p.title||'Untitled';
+  const w=words(p.body);
+  $('sMeta').textContent=(real?when(real.u||real.t,false)+', ':'')+w+(w===1?' word':' words')+', about '+Math.max(1,Math.round(w/160))+' min to listen';
+  const box=$('sText');box.replaceChildren();sents=[];spans=[];
+  p.body.split(/\n+/).map(x=>x.trim()).filter(Boolean).forEach(par=>{
+    const el=document.createElement('p');
+    if(plain){el.textContent=par;box.append(el);return}
+    splitSentences(par).forEach(s=>{const sp=document.createElement('span');sp.className='s';sp.dataset.i=String(sents.length);sp.textContent=s;sents.push(s.trim());spans.push(sp);el.append(sp)});
+    box.append(el);
+  });
+  $('sFoot').hidden=!real;
+}
+
+/* compose */
+function updCount(){const w=words($('fBody').value);$('fCount').textContent=w+(w===1?' word':' words')}
+function openCompose(p,focus){
+  editId=p?p.id:null;
+  $('fTitle').value=p?p.title:'';
+  $('fBody').value=p?p.body:draft;
+  $('postBtn').textContent=p?'Update':'Post';
+  $('asNewBtn').hidden=!p;
+  $('fMsg').textContent='';
+  $('compose').hidden=false;updCount();
+  if(focus!==false){$('fBody').focus({preventScroll:true});$('compose').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})}
+}
+function closeCompose(){$('compose').hidden=true;editId=null}
+async function save(asNew){
+  if(saving)return;
+  const body=$('fBody').value.replace(/\r\n?/g,'\n').trim(),title=$('fTitle').value.trim().slice(0,200);
+  if(!body){$('fMsg').textContent='Paste some text first.';return}
+  if(body.length>240000){$('fMsg').textContent='That is too long for one post. Split it into parts.';return}
+  saving=true;$('postBtn').disabled=$('asNewBtn').disabled=true;$('fMsg').textContent='Saving…';
+  try{
+    if(backendP)await backendP;
+    const now=Date.now(),old=(editId&&!asNew)?posts.find(p=>p.id===editId):null;
+    const id=await store.put(old?old.id:null,{title,body,t:old?old.t:now,u:now});
+    if(!editId){draft='';LS.set(DKEY,'')}
+    curId=id;closeCompose();renderAll();
+    $('sheet').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});
+  }catch(err){$('fMsg').textContent=errMsg(err)}
+  finally{saving=false;$('postBtn').disabled=$('asNewBtn').disabled=false}
+}
+
+/* speech */
+function setPlay(){$('playBtn').textContent=playing?'Pause':(idx>0?'Resume':'Listen')}
+function mark(i){
+  if(lastOn)lastOn.classList.remove('on');
+  const sp=spans[i];lastOn=sp||null;if(!sp)return;
+  sp.classList.add('on');
+  const r=sp.getBoundingClientRect();
+  if(r.top<90||r.bottom>innerHeight-40)sp.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'});
+}
+function sayNext(){
+  if(!playing)return;
+  if(idx>=sents.length){stopSpeech();return}
+  mark(idx);
+  const u=new SpeechSynthesisUtterance(sents[idx]);
+  if(voice){u.voice=voice;u.lang=voice.lang}
+  u.rate=rate;
+  u.onend=()=>{if(cur!==u||!playing)return;idx++;sayNext()};
+  u.onerror=e=>{if(cur!==u)return;if(e.error==='interrupted'||e.error==='canceled')return;playing=false;cur=null;setPlay();flash('The voice stopped ('+(e.error||'error')+'). Try another voice.')};
+  cur=u;synth.speak(u);
+}
+function speakFrom(i){
+  if(!synth||!sents.length)return;
+  idx=Math.max(0,Math.min(i,sents.length-1));playing=true;cur=null;synth.cancel();setPlay();
+  setTimeout(sayNext,60);
+}
+function pauseSpeech(){playing=false;cur=null;if(synth)synth.cancel();setPlay()}
+function stopSpeech(){playing=false;cur=null;if(synth)synth.cancel();idx=0;if(lastOn){lastOn.classList.remove('on');lastOn=null}setPlay()}
+let voiceTries=0,noVoices=false;
+function setNoVoices(on){
+  noVoices=on;document.body.classList.toggle('novoice',on);$('voiceNote').hidden=!on;$('voiceSel').disabled=on;
+  if(on){const sel=$('voiceSel'),o=document.createElement('option');sel.replaceChildren();o.textContent='Phone default voice';sel.append(o)}
+}
+function pollVoices(){
+  if(voices.length)return;loadVoices();if(voices.length)return;
+  if(++voiceTries<14){setTimeout(pollVoices,300);return}
+  setNoVoices(true);
+}
+function loadVoices(){
+  if(!synth)return;
+  const list=synth.getVoices().slice();if(!list.length)return;
+  if(noVoices)setNoVoices(false);
+  const nat=v=>/natural|neural|online/i.test(v.name)?0:1;
+  list.sort((a,b)=>nat(a)-nat(b)||a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));
+  voices=list;
+  const keep=(voice&&voice.name)||LS.get(VKEY,'');
+  const pick=voices.find(v=>v.name===keep)||voices.find(v=>nat(v)===0&&/^en/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang))||voices.find(v=>v.default)||voices[0];
+  const sel=$('voiceSel');sel.replaceChildren();
+  voices.forEach((v,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=v.name.replace(/^Microsoft\s+/,'').replace(/\s+-\s+.*$/,'')+' ('+v.lang+')';sel.append(o)});
+  voice=pick;sel.value=String(voices.indexOf(pick));
+}
+
+/* events */
+$('newBtn').addEventListener('click',()=>{pauseSpeech();openCompose(null)});
+$('cancelBtn').addEventListener('click',closeCompose);
+$('compose').addEventListener('submit',e=>{e.preventDefault();save(false)});
+$('asNewBtn').addEventListener('click',()=>save(true));
+$('fBody').addEventListener('input',()=>{updCount();if(!editId){draft=$('fBody').value;clearTimeout(draftT);draftT=setTimeout(()=>LS.set(DKEY,draft),400)}});
+$('playBtn').addEventListener('click',()=>{if(!synth){flash("No voices here. Use Text only with Edge's Read Aloud.");return}playing?pauseSpeech():speakFrom(idx)});
+$('prevBtn').addEventListener('click',()=>speakFrom(idx-1));
+$('nextBtn').addEventListener('click',()=>speakFrom(idx+1));
+$('stopBtn').addEventListener('click',stopSpeech);
+$('voiceSel').addEventListener('change',e=>{const v=voices[Number(e.target.value)];if(!v)return;voice=v;LS.set(VKEY,v.name);if(playing)speakFrom(idx)});
+$('rate').addEventListener('input',e=>{rate=Number(e.target.value)||1;$('rateOut').textContent=rate.toFixed(2)+'×';LS.set(RKEY,rate)});
+$('sText').addEventListener('click',e=>{if(noVoices)return;const sp=e.target.closest('.s');if(!sp)return;const s=window.getSelection&&getSelection();if(s&&!s.isCollapsed)return;speakFrom(Number(sp.dataset.i))});
+function setClean(on){if(on)pauseSpeech();document.body.classList.toggle('clean',on);renderSheet();if(on)window.scrollTo(0,0)}
+$('cleanBtn').addEventListener('click',()=>setClean(true));
+$('exitBtn').addEventListener('click',()=>setClean(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('clean'))setClean(false)});
+$('editBtn').addEventListener('click',()=>{const p=current();if(!p)return;pauseSpeech();openCompose(p)});
+$('copyBtn').addEventListener('click',()=>{const p=current();if(!p)return;try{navigator.clipboard.writeText(p.body).then(()=>flash('Copied.'),()=>flash('Copying is blocked here.'))}catch(e){flash('Copying is blocked here.')}});
+$('delBtn').addEventListener('click',async()=>{
+  const p=current();if(!p)return;const b=$('delBtn');
+  if(!delArm){b.textContent='Tap again to delete';delArm=setTimeout(()=>{delArm=0;b.textContent='Delete'},4000);return}
+  clearTimeout(delArm);delArm=0;b.textContent='Delete';
+  try{await store.del(p.id);curId=null;renderAll();if(!posts.length)openCompose(null,false)}catch(err){flash(errMsg(err))}
+});
+
+/* local files: backup, restore, .txt */
+function download(name,text,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
+  document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+const stamp=()=>new Date().toISOString().slice(0,10);
+const safeName=s=>String(s||'').replace(/[^\p{L}\p{N} _-]+/gu,'').trim().slice(0,60)||'untitled';
+$('exportBtn').addEventListener('click',()=>{
+  download('readback-backup-'+stamp()+'.json',JSON.stringify({app:'readback',v:1,posts},null,1),'application/json');
+  $('backupMsg').textContent='Backup saved to your downloads ('+posts.length+(posts.length===1?' text).':' texts).');
+});
+$('importFile').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const data=JSON.parse(await f.text());
+    const list=Array.isArray(data)?data:(data&&Array.isArray(data.posts)?data.posts:null);
+    if(!list)throw new Error('bad');
+    let n=0;
+    list.forEach(p=>{if(!p||typeof p.body!=='string')return;const c=clean(p);if(!c.t)c.t=Date.now();upsert(String(p.id||('p'+Math.random().toString(36).slice(2,10))),c);n++});
+    persistLocal();renderAll();
+    $('backupMsg').textContent='Restored '+n+(n===1?' text.':' texts.');
+  }catch(err){$('backupMsg').textContent="That file isn't a Read Back backup."}
+});
+$('txtBtn').addEventListener('click',()=>{const p=current();if(!p)return;download(safeName(p.title)+'.txt',(p.title?p.title+'\n\n':'')+p.body,'text/plain;charset=utf-8')});
+
+/* backend */
+function firstLoad(){if(firstDone)return;firstDone=true;if(!posts.length&&$('compose').hidden)openCompose(null,false)}
+async function initBackend(){
+  let db=null,uid=null;
+  if(window.claude&&typeof window.claude.use==='function'){
+    try{const r=await Promise.all([window.claude.use('db'),window.claude.use('user')]);db=r[0];uid=r[1]?await r[1].id():null}catch(e){db=null}
+  }
+  if(db&&uid){
+    try{col=db.collection('data/users/'+uid)}catch(e){col=null}
+  }
+  if(col){
+    backend='db';status('Loading your texts…');
+    loadTimer=setTimeout(()=>status("Can't reach your saved texts yet"),10000);
+    col.orderBy('t','desc').onSnapshot(snap=>{
+      posts=snap.docs.map(d=>Object.assign({id:d.id},clean(d.data()||{})));
+      if(!snap.metadata.fromCache){clearTimeout(loadTimer);status('Kept privately in your account')}
+      if(!snap.metadata.fromCache||posts.length)firstLoad();
+      renderAll();
+    },err=>{clearTimeout(loadTimer);status(err&&err.code==='revoked'?'Saving is off for this view':"Couldn't load your saved texts");firstLoad();renderList()});
+    return;
+  }
+  backend='local';
+  const saved=LS.get(PKEY,[]);
+  posts=(Array.isArray(saved)?saved:[]).filter(p=>p&&typeof p.body==='string'&&p.id).map(p=>Object.assign({id:String(p.id)},clean(p)));
+  posts.sort((a,b)=>(b.t||0)-(a.t||0));
+  const ok=LS.set('readback.test',1);
+  status(ok?'Saved on this device only':'Not kept after you close this page');
+  $('backup').hidden=false;$('txtBtn').hidden=false;
+  if(ok&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  firstLoad();renderAll();
+}
+function start(d){
+  if(started)return;started=true;
+  if(d&&typeof d.draft==='string'&&d.draft)draft=d.draft;
+  $('rate').value=String(rate);$('rateOut').textContent=rate.toFixed(2)+'×';
+  if(synth){if(synth.addEventListener)synth.addEventListener('voiceschanged',loadVoices);else synth.onvoiceschanged=loadVoices;pollVoices()}
+  else{$('voiceSel').hidden=true;$('pMsg').textContent="No built-in voices here. Use Text only with Edge's Read Aloud."}
+  renderAll();
+  backendP=initBackend();
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&typeof hot.snapshot==='function')hot.snapshot(()=>({draft:editId?draft:$('fBody').value}));
+if(hot&&typeof hot.ready==='function'){hot.ready(start);setTimeout(()=>start({}),1500)}else start((hot&&hot.data)||{});
+}
+</script>
+</body>
+</html>
