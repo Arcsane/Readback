@@ -64,7 +64,11 @@ main{max-width:1240px;margin:0 auto;padding:12px max(4vw,16px) 72px;display:grid
 .pbtn:hover{border-color:var(--mute)}
 .pbtn.warn{color:var(--warn)}
 .hint{margin:0;max-width:70ch;font-size:14px;color:var(--onm)}
-.vnote{margin:0;padding:12px 16px;border-radius:8px;background:var(--desk2);border-left:4px solid var(--hl);font-size:15px;max-width:70ch}
+.vnote{display:grid;gap:10px;padding:14px 18px;border-radius:8px;background:var(--desk2);border-left:4px solid var(--hl);font-size:15px;max-width:70ch}
+.vnote p,.vnote ol{margin:0}
+.vnote ol{padding-left:1.3em;display:grid;gap:6px}
+.vnote b{font-weight:600;color:#fff}
+.vtitle{font-weight:600;font-size:17px}
 body.novoice .s{cursor:text}
 body.novoice .s:hover{background:none}
 .rail h3{margin:4px 0 10px;font-size:16px;font-weight:600;color:var(--onm)}
@@ -121,7 +125,20 @@ body.clean .exit{display:inline-flex;align-items:center;position:fixed;right:16p
       <button class="btn" id="cleanBtn" type="button">Text only</button>
       <span class="pmsg" id="pMsg" role="status"></span>
     </div>
-    <p class="vnote chrome" id="voiceNote" hidden>This browser doesn't let web pages use its own voices (Edge on Android works this way), so Listen uses your phone's default voice. For Ava or Andrew, tap Text only, then start Edge's Read Aloud from its menu.</p>
+    <div class="vnote chrome" id="voiceNote" hidden>
+      <p class="vtitle" id="vTitle" tabindex="-1">Get Ava and Andrew on this page</p>
+      <p>Edge only shares its own voices with this page after its Read Aloud has run once. Until then, Listen can only use your phone's voice.</p>
+      <ol>
+        <li id="stepDesktop">In Edge's menu, turn on <b>View desktop site</b>. Edge remembers this for this page, so it's a one-time step.</li>
+        <li>Tap the <b>book icon</b> in the address bar to open reading view.</li>
+        <li>Tap <b>Read aloud</b> there, let it say a few words, and pick Ava or Andrew.</li>
+        <li>Come back to this page. The voices appear here by themselves, and Listen uses them.</li>
+      </ol>
+      <div class="row">
+        <button class="btn" id="phoneVoiceBtn" type="button">Use phone voice for now</button>
+        <button class="btn" id="hideNoteBtn" type="button">Hide</button>
+      </div>
+    </div>
     <article class="sheet" id="sheet">
       <span class="sample chrome" id="sampleTag" hidden>Sample text. Post your own and it takes this spot.</span>
       <h2 id="sTitle"></h2>
@@ -292,28 +309,53 @@ function speakFrom(i){
 }
 function pauseSpeech(){playing=false;cur=null;if(synth)synth.cancel();setPlay()}
 function stopSpeech(){playing=false;cur=null;if(synth)synth.cancel();idx=0;if(lastOn){lastOn.classList.remove('on');lastOn=null}setPlay()}
-let voiceTries=0,noVoices=false;
+let voiceTries=0,noVoices=false,noteHidden=false,phoneOK=false;
+const UA=navigator.userAgent||'';
+const isEdge=/Edg(A|iOS)?\//.test(UA),phoneUA=/Android|Mobile|iPhone|iPad/i.test(UA);
+const isNat=v=>/natural|neural|online/i.test(v.name);
+const goodVoices=()=>voices.length>0&&(!isEdge||voices.some(isNat));
 function setNoVoices(on){
-  noVoices=on;document.body.classList.toggle('novoice',on);$('voiceNote').hidden=!on;$('voiceSel').disabled=on;
-  if(on){const sel=$('voiceSel'),o=document.createElement('option');sel.replaceChildren();o.textContent='Phone default voice';sel.append(o)}
+  const was=noVoices;noVoices=on;
+  document.body.classList.toggle('novoice',on);
+  $('stepDesktop').hidden=!phoneUA;
+  $('voiceNote').hidden=!on||noteHidden;
+  if(on&&!voices.length){const sel=$('voiceSel'),o=document.createElement('option');sel.replaceChildren();o.textContent='Phone default voice';sel.append(o)}
+  $('voiceSel').disabled=on&&!voices.length;
+  if(was&&!on)flash('Edge voices found. Listen now uses them.');
 }
 function pollVoices(){
-  if(voices.length)return;loadVoices();if(voices.length)return;
+  loadVoices();if(goodVoices())return;
   if(++voiceTries<14){setTimeout(pollVoices,300);return}
   setNoVoices(true);
 }
+function recheck(){if(noVoices)loadVoices()}
+function showGuide(){
+  noteHidden=false;$('voiceNote').hidden=false;
+  $('voiceNote').scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});
+  $('vTitle').focus({preventScroll:true});
+}
+function listen(i){
+  if(!synth){flash("No voices here. Use Text only with Edge's Read Aloud.");return}
+  if(noVoices&&!phoneOK){showGuide();return}
+  speakFrom(i);
+}
 function loadVoices(){
   if(!synth)return;
-  const list=synth.getVoices().slice();if(!list.length)return;
-  if(noVoices)setNoVoices(false);
-  const nat=v=>/natural|neural|online/i.test(v.name)?0:1;
-  list.sort((a,b)=>nat(a)-nat(b)||a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));
-  voices=list;
-  const keep=(voice&&voice.name)||LS.get(VKEY,'');
-  const pick=voices.find(v=>v.name===keep)||voices.find(v=>nat(v)===0&&/^en/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang))||voices.find(v=>v.default)||voices[0];
-  const sel=$('voiceSel');sel.replaceChildren();
-  voices.forEach((v,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=v.name.replace(/^Microsoft\s+/,'').replace(/\s+-\s+.*$/,'')+' ('+v.lang+')';sel.append(o)});
-  voice=pick;sel.value=String(voices.indexOf(pick));
+  const list=synth.getVoices().slice();
+  if(list.length){
+    list.sort((a,b)=>(isNat(a)?0:1)-(isNat(b)?0:1)||a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));
+    voices=list;
+    const anyNat=voices.some(isNat),en=v=>/^en/i.test(v.lang);
+    const keep=(voice&&voice.name)||LS.get(VKEY,'');
+    const pick=voices.find(v=>v.name===keep&&(isNat(v)||!anyNat))
+      ||voices.find(v=>isNat(v)&&en(v)&&/\bAva/.test(v.name))
+      ||voices.find(v=>isNat(v)&&en(v)&&/\bAndrew/.test(v.name))
+      ||voices.find(v=>isNat(v)&&en(v))||voices.find(en)||voices.find(v=>v.default)||voices[0];
+    const sel=$('voiceSel');sel.replaceChildren();
+    voices.forEach((v,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=v.name.replace(/^Microsoft\s+/,'').replace(/\s+-\s+.*$/,'')+' ('+v.lang+')';sel.append(o)});
+    voice=pick;sel.value=String(voices.indexOf(pick));sel.disabled=false;
+  }
+  if(noVoices&&goodVoices())setNoVoices(false);
 }
 
 /* events */
@@ -322,9 +364,14 @@ $('cancelBtn').addEventListener('click',closeCompose);
 $('compose').addEventListener('submit',e=>{e.preventDefault();save(false)});
 $('asNewBtn').addEventListener('click',()=>save(true));
 $('fBody').addEventListener('input',()=>{updCount();if(!editId){draft=$('fBody').value;clearTimeout(draftT);draftT=setTimeout(()=>LS.set(DKEY,draft),400)}});
-$('playBtn').addEventListener('click',()=>{if(!synth){flash("No voices here. Use Text only with Edge's Read Aloud.");return}playing?pauseSpeech():speakFrom(idx)});
-$('prevBtn').addEventListener('click',()=>speakFrom(idx-1));
-$('nextBtn').addEventListener('click',()=>speakFrom(idx+1));
+$('playBtn').addEventListener('click',()=>{playing?pauseSpeech():listen(idx)});
+$('prevBtn').addEventListener('click',()=>listen(idx-1));
+$('nextBtn').addEventListener('click',()=>listen(idx+1));
+$('phoneVoiceBtn').addEventListener('click',()=>{phoneOK=true;noteHidden=true;$('voiceNote').hidden=true;speakFrom(idx)});
+$('hideNoteBtn').addEventListener('click',()=>{noteHidden=true;$('voiceNote').hidden=true});
+window.addEventListener('pageshow',recheck);
+window.addEventListener('focus',recheck);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)recheck()});
 $('stopBtn').addEventListener('click',stopSpeech);
 $('voiceSel').addEventListener('change',e=>{const v=voices[Number(e.target.value)];if(!v)return;voice=v;LS.set(VKEY,v.name);if(playing)speakFrom(idx)});
 $('rate').addEventListener('input',e=>{rate=Number(e.target.value)||1;$('rateOut').textContent=rate.toFixed(2)+'×';LS.set(RKEY,rate)});
